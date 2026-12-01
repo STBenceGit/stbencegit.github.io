@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6fa">
+  <title>Threadline — Messages, made simple</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2433;
+      --muted: #7d8798;
+      --line: #e8ebf1;
+      --blue: #3978f6;
+      --blue-dark: #2865df;
+      --canvas: #f5f6fa;
+      --white: #fff;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; height: 100vh; color: var(--ink); background: var(--canvas); }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: grid; grid-template-columns: 330px minmax(0, 1fr); height: 100vh; max-width: 1600px; margin: auto; background: var(--white); box-shadow: 0 0 60px #2937510d; }
+
+    .sidebar { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); background: #fbfcfe; }
+    .brand-row { display: flex; align-items: center; justify-content: space-between; padding: 23px 22px 18px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 750; letter-spacing: -.5px; }
+    .brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 12px; color: white; background: linear-gradient(145deg, #6ea2ff, #3978f6); box-shadow: 0 5px 12px #3978f633; }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .new-button { display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 11px; color: #5b6d88; background: #eef2f8; font-size: 21px; transition: .15s ease; }
+    .new-button:hover { color: var(--blue); background: #e5edff; }
+    .search-wrap { position: relative; margin: 0 16px 18px; }
+    .search-wrap svg { position: absolute; top: 11px; left: 12px; width: 17px; color: #9aa4b4; }
+    .search { width: 100%; padding: 10px 12px 10px 37px; border: 1px solid #edf0f5; border-radius: 11px; outline: none; color: var(--ink); background: #f3f5f8; font-size: 13px; }
+    .search:focus { border-color: #b7ceff; background: white; box-shadow: 0 0 0 3px #3978f615; }
+    .section-label { padding: 2px 22px 8px; color: #98a1af; font-size: 10px; font-weight: 750; letter-spacing: 1.15px; text-transform: uppercase; }
+    .thread-list { overflow-y: auto; flex: 1; padding: 0 9px; }
+    .thread { display: flex; width: 100%; gap: 12px; padding: 12px 11px; border: 0; border-radius: 13px; text-align: left; background: transparent; transition: background .15s ease; }
+    .thread:hover { background: #f1f4f9; }
+    .thread.active { background: #eaf1ff; }
+    .avatar { display: grid; flex: 0 0 43px; width: 43px; height: 43px; place-items: center; border-radius: 50%; color: #fff; background: linear-gradient(145deg, #8595b0, #63738f); font-size: 14px; font-weight: 700; }
+    .avatar.violet { background: linear-gradient(145deg, #bb92e8, #8561bc); }
+    .avatar.green { background: linear-gradient(145deg, #6fceb5, #339a82); }
+    .avatar.orange { background: linear-gradient(145deg, #f3b26e, #d98446); }
+    .thread-copy { min-width: 0; flex: 1; padding-top: 2px; }
+    .thread-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+    .thread-name { overflow: hidden; font-size: 13px; font-weight: 680; text-overflow: ellipsis; white-space: nowrap; }
+    .thread-time { flex: 0 0 auto; color: #98a1af; font-size: 10px; }
+    .thread-preview { overflow: hidden; color: #8993a3; font-size: 11px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+    .thread.active .thread-preview { color: #6984b3; }
+    .sidebar-bottom { padding: 14px 16px 18px; border-top: 1px solid var(--line); }
+    .local-note { display: flex; gap: 10px; padding: 11px; border-radius: 12px; background: #f1f4f8; }
+    .lock { display: grid; flex: 0 0 26px; width: 26px; height: 26px; place-items: center; border-radius: 8px; color: #5d82c6; background: #e2ebfb; }
+    .lock svg { width: 13px; }
+    .local-note strong { display: block; margin: 1px 0 3px; font-size: 11px; }
+    .local-note span { display: block; color: #828d9d; font-size: 10px; line-height: 1.45; }
+    .import-button { width: 100%; margin-top: 10px; padding: 9px; border: 1px solid #e6eaf0; border-radius: 10px; color: #637086; background: white; font-size: 11px; font-weight: 650; }
+    .import-button:hover { color: var(--blue); border-color: #c9d9fb; }
+
+    .main { display: flex; min-width: 0; flex-direction: column; }
+    .topbar { display: flex; min-height: 74px; align-items: center; justify-content: space-between; padding: 13px 27px; border-bottom: 1px solid var(--line); }
+    .person { display: flex; min-width: 0; align-items: center; gap: 12px; }
+    .person .avatar { width: 39px; height: 39px; flex-basis: 39px; }
+    .person-name { font-size: 14px; font-weight: 720; }
+    .person-address { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-button { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid #edf0f5; border-radius: 10px; color: #7c8798; background: white; }
+    .icon-button:hover { color: var(--blue); border-color: #cddcff; }
+    .icon-button svg { width: 16px; }
+    .connection { display: flex; align-items: center; gap: 6px; margin-left: 5px; color: #8993a3; font-size: 10px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #eba94f; }
+
+    .messages { display: flex; overflow-y: auto; flex: 1; flex-direction: column; gap: 13px; padding: 27px clamp(18px, 5vw, 72px); background: linear-gradient(180deg, #fff, #fcfdff); }
+    .day-divider { display: flex; align-items: center; gap: 12px; margin: 3px 0 9px; color: #a0a9b7; font-size: 10px; }
+    .day-divider::before, .day-divider::after { height: 1px; flex: 1; background: #eff1f5; content: ""; }
+    .bubble-row { display: flex; max-width: 82%; flex-direction: column; align-items: flex-start; }
+    .bubble-row.mine { align-self: flex-end; align-items: flex-end; }
+    .bubble { padding: 10px 14px; border-radius: 17px 17px 17px 5px; color: #3b4351; background: #f0f2f6; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+    .mine .bubble { border-radius: 17px 17px 5px 17px; color: white; background: linear-gradient(145deg, #548cf8, #3978f6); }
+    .message-meta { margin: 5px 3px 0; color: #a1a9b5; font-size: 9px; }
+    .mine .message-meta { color: #a1a9b5; }
+    .empty-state { display: grid; flex: 1; place-content: center; justify-items: center; padding: 28px; text-align: center; }
+    .empty-icon { display: grid; width: 55px; height: 55px; place-items: center; border-radius: 18px; color: #6d96e8; background: #edf3ff; }
+    .empty-icon svg { width: 25px; }
+    .empty-state h2 { margin: 17px 0 7px; font-size: 16px; }
+    .empty-state p { max-width: 310px; margin: 0; color: #8993a3; font-size: 12px; line-height: 1.6; }
+    .composer-area { padding: 12px clamp(18px, 5vw, 72px) 17px; }
+    .composer { display: flex; align-items: flex-end; gap: 10px; padding: 9px 10px 9px 15px; border: 1px solid #e8ebf0; border-radius: 16px; background: #fff; box-shadow: 0 3px 12px #26365008; }
+    .composer:focus-within { border-color: #c2d5ff; box-shadow: 0 0 0 3px #3978f611; }
+    .composer textarea { width: 100%; min-height: 25px; max-height: 112px; resize: none; padding: 4px 0; border: 0; outline: none; color: var(--ink); background: transparent; font-size: 12px; line-height: 1.5; }
+    .composer textarea::placeholder { color: #a2aab6; }
+    .send-button { display: grid; flex: 0 0 33px; width: 33px; height: 33px; place-items: center; border: 0; border-radius: 11px; color: white; background: var(--blue); transition: .15s ease; }
+    .send-button:hover { background: var(--blue-dark); transform: translateY(-1px); }
+    .send-button:disabled { cursor: default; background: #c7d2e6; transform: none; }
+    .send-button svg { width: 16px; }
+    .composer-help { display: flex; justify-content: space-between; gap: 12px; margin: 8px 3px 0; color: #a0a8b4; font-size: 9px; }
+    .composer-help strong { color: #78869d; font-weight: 650; }
+    .handoff { display: block; margin: 9px auto 0; padding: 7px 12px; border: 0; border-radius: 9px; color: #5278bd; background: #eff4ff; font-size: 10px; font-weight: 650; }
+    .handoff:hover { background: #e5edff; }
+    .prototype-banner { padding: 8px 15px; color: #886b40; background: #fff8eb; text-align: center; font-size: 10px; line-height: 1.4; }
+    .modal-backdrop { position: fixed; z-index: 4; inset: 0; display: none; place-items: center; padding: 20px; background: #1c26374d; }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(440px, 100%); padding: 23px; border: 1px solid #edf0f4; border-radius: 18px; background: white; box-shadow: 0 18px 60px #17243b2e; }
+    .modal h2 { margin: 0 0 7px; font-size: 17px; }
+    .modal p { margin: 0 0 17px; color: #7c8798; font-size: 12px; line-height: 1.6; }
+    .modal label { display: block; margin: 12px 0 6px; color: #68758a; font-size: 10px; font-weight: 700; }
+    .modal input { width: 100%; padding: 10px 11px; border: 1px solid #e4e9f1; border-radius: 9px; outline: none; font-size: 12px; }
+    .modal input:focus { border-color: #a9c5ff; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 19px; }
+    .modal-actions button { padding: 9px 13px; border: 1px solid #e4e9f1; border-radius: 9px; color: #657187; background: white; font-size: 11px; font-weight: 650; }
+    .modal-actions .primary { color: white; border-color: var(--blue); background: var(--blue); }
+    .auth-screen { position: fixed; z-index: 8; inset: 0; display: grid; overflow-y: auto; place-items: center; padding: 22px; background: radial-gradient(ellipse at 50% 20%, #edf3ff 0, #f5f6fa 57%); }
+    .auth-card { width: min(410px, 100%); padding: 29px; border: 1px solid #e8ebf1; border-radius: 21px; background: white; box-shadow: 0 16px 55px #26365012; }
+    .auth-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 25px; }
+    .auth-heading { margin: 0 0 8px; font-size: 22px; letter-spacing: -.5px; }
+    .auth-copy { margin: 0 0 19px; color: #7d8798; font-size: 12px; line-height: 1.6; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 17px; border-radius: 11px; background: #f1f3f7; }
+    .auth-tabs button { padding: 9px; border: 0; border-radius: 8px; color: #7c8798; background: transparent; font-size: 11px; font-weight: 650; }
+    .auth-tabs button.active { color: #303b50; background: white; box-shadow: 0 1px 5px #1f2c4012; }
+    .auth-form label { display: block; margin: 12px 0 6px; color: #68758a; font-size: 10px; font-weight: 700; }
+    .auth-form input { width: 100%; padding: 11px 12px; border: 1px solid #e4e9f1; border-radius: 9px; outline: none; font-size: 12px; }
+    .auth-form input:focus { border-color: #a9c5ff; box-shadow: 0 0 0 3px #3978f611; }
+    .auth-submit { width: 100%; margin-top: 18px; padding: 11px; border: 0; border-radius: 10px; color: white; background: var(--blue); font-size: 12px; font-weight: 680; }
+    .auth-submit:disabled { opacity: .6; cursor: wait; }
+    .auth-status { min-height: 18px; margin-top: 10px; color: #bd4d4d; font-size: 11px; line-height: 1.5; }
+    .auth-footnote { margin: 12px 0 0; color: #9aa3b0; font-size: 10px; line-height: 1.5; }
+    .account-row { display: flex; align-items: center; gap: 9px; margin-top: 12px; }
+    .account-copy { min-width: 0; flex: 1; }
+    .account-copy strong, .account-copy span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .account-copy strong { font-size: 10px; }
+    .account-copy span { margin-top: 3px; color: #828d9d; font-size: 9px; }
+    .signout-button { padding: 7px 9px; border: 1px solid #e6eaf0; border-radius: 8px; color: #637086; background: white; font-size: 10px; }
+    .modal-form { margin-top: 8px; }
+    .modal-error { min-height: 16px; margin-top: 8px; color: #bd4d4d; font-size: 10px; }
+    [hidden] { display: none !important; }
+    .toast { position: fixed; z-index: 6; right: 20px; bottom: 20px; max-width: min(360px, calc(100vw - 40px)); padding: 12px 15px; border-radius: 11px; color: white; background: #263248; box-shadow: 0 7px 25px #202a3b2e; font-size: 11px; line-height: 1.45; opacity: 0; pointer-events: none; transform: translateY(8px); transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+
+    @media (max-width: 720px) {
+      .app { grid-template-columns: 78px minmax(0, 1fr); }
+      .brand-row { justify-content: center; padding: 17px 7px; }
+      .brand-name, .search-wrap, .section-label, .thread-copy, .sidebar-bottom .local-note, .import-button { display: none; }
+      .brand-mark { width: 37px; height: 37px; }
+      .new-button { position: absolute; top: 67px; left: 22px; width: 34px; }
+      .thread-list { padding: 35px 7px 0; }
+      .thread { justify-content: center; padding: 10px 4px; }
+      .avatar { flex-basis: 43px; }
+      .sidebar-bottom { padding: 7px; }
+      .sidebar-bottom::after { display: none; }
+      .account-row { flex-direction: column; gap: 5px; }
+      .account-row .avatar { width: 32px; height: 32px; flex-basis: 32px; font-size: 11px; }
+      .account-copy { display: none; }
+      .signout-button { padding: 5px 7px; font-size: 8px; }
+      .topbar { min-height: 67px; padding: 10px 13px; }
+      .connection { display: none; }
+      .top-actions { gap: 5px; }
+      .messages { padding: 19px 15px; }
+      .bubble-row { max-width: 90%; }
+      .composer-area { padding: 10px 13px 13px; }
+      .prototype-banner { font-size: 9px; }
+    }
+    @media (max-width: 430px) {
+      .app { grid-template-columns: 64px minmax(0, 1fr); }
+      .thread { padding-inline: 2px; }
+      .avatar { width: 39px; height: 39px; flex-basis: 39px; }
+      .person { gap: 8px; }
+      .person .avatar { width: 34px; height: 34px; flex-basis: 34px; }
+      .person-name { font-size: 12px; }
+      .person-address { font-size: 9px; }
+      .icon-button { width: 30px; height: 30px; }
+      .top-actions .icon-button:nth-child(2) { display: none; }
+      .composer-help { font-size: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="auth-screen" id="authScreen" aria-label="Sign in or create an account">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 6.7A3.7 3.7 0 0 1 8.7 3h7.6A3.7 3.7 0 0 1 20 6.7v5.6a3.7 3.7 0 0 1-3.7 3.7h-5.7L6 20v-4.3a3.7 3.7 0 0 1-1-2.5V6.7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 8.3h7M8.5 11.5h4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </div><span class="brand-name">threadline</span>
+      </div>
+      <h1 class="auth-heading" id="authHeading">Your conversations, together</h1>
+      <p class="auth-copy">Create an account to chat with friends who use this app. Your email is your account lookup; it is not verified.</p>
+      <div class="auth-tabs" role="tablist" aria-label="Account action">
+        <button type="button" class="active" id="loginTab" role="tab" aria-selected="true">Sign in</button>
+        <button type="button" id="registerTab" role="tab" aria-selected="false">Create account</button>
+      </div>
+      <form class="auth-form" id="loginForm">
+        <label for="loginEmail">Email address</label><input id="loginEmail" type="email" name="email" autocomplete="username" required>
+        <label for="loginPassword">Password</label><input id="loginPassword" type="password" name="password" autocomplete="current-password" required>
+        <button class="auth-submit" type="submit">Sign in</button><div class="auth-status" id="loginStatus" role="alert"></div>
+      </form>
+      <form class="auth-form" id="registerForm" hidden>
+        <label for="registerName">Your name</label><input id="registerName" type="text" name="name" maxlength="60" autocomplete="name" required>
+        <label for="registerEmail">Email address</label><input id="registerEmail" type="email" name="email" autocomplete="email" required>
+        <label for="registerPassword">Password (12+ characters)</label><input id="registerPassword" type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+        <button class="auth-submit" type="submit">Create account</button><div class="auth-status" id="registerStatus" role="alert"></div>
+      </form>
+      <p class="auth-footnote">Messages are stored on the app server and are not end-to-end encrypted. Do not reuse passwords or send sensitive information.</p>
+    </div>
+  </section>
+  <div class="app">
+    <aside class="sidebar" aria-label="Conversations">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 6.7A3.7 3.7 0 0 1 8.7 3h7.6A3.7 3.7 0 0 1 20 6.7v5.6a3.7 3.7 0 0 1-3.7 3.7h-5.7L6 20v-4.3a3.7 3.7 0 0 1-1-2.5V6.7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 8.3h7M8.5 11.5h4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </div>
+          <span class="brand-name">threadline</span>
+        </div>
+        <button class="new-button" id="newContactButton" type="button" aria-label="New conversation" title="New conversation">+</button>
+      </div>
+      <label class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="sr-only">Search conversations</span>
+        <input class="search" id="searchInput" type="search" placeholder="Search conversations">
+      </label>
+      <div class="section-label">Messages</div>
+      <div class="thread-list" id="threadList" role="list"></div>
+      <div class="sidebar-bottom">
+        <div class="local-note">
+          <div class="lock" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div><strong>Account chat</strong><span>Messages are stored on this app’s server.</span></div>
+        </div>
+        <div class="account-row">
+          <span class="avatar" id="accountAvatar" aria-hidden="true"></span>
+          <div class="account-copy"><strong id="accountName"></strong><span id="accountEmail"></span></div>
+          <button class="signout-button" id="signOutButton" type="button">Sign out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="person" id="personHeader"></div>
+        <div class="top-actions">
+          <button class="icon-button" id="detailsButton" type="button" title="Contact details" aria-label="Contact details">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button class="icon-button" id="connectButton" type="button" title="About Threadline" aria-label="About Threadline">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 15.5 6.5 17a3.2 3.2 0 0 1-4.5-4.5l4-4a3.2 3.2 0 0 1 4.5 0M16 8.5 17.5 7A3.2 3.2 0 1 1 22 11.5l-4 4a3.2 3.2 0 0 1-4.5 0M8.5 15.5l7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <div class="connection"><span class="status-dot"></span><span>Account chat</span></div>
+        </div>
+      </div>
+      <section class="messages" id="messages" aria-label="Message history" aria-live="polite"></section>
+      <div class="composer-area">
+        <form class="composer" id="messageForm">
+          <label class="sr-only" for="messageInput">Write a message</label>
+          <textarea id="messageInput" rows="1" placeholder="Write a message…" maxlength="2000"></textarea>
+          <button class="send-button" id="sendButton" type="submit" aria-label="Send message" title="Send message">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m21 3-7.5 18-3.8-7.7L2 9.5 21 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.7 13.3 21 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </form>
+        <div class="composer-help"><span>Enter to <strong>send to this account</strong></span><span>Chat works over the internet</span></div>
+      </div>
+      <div class="prototype-banner">Threadline chat is separate from SMS and iMessage. Use your account email to find another registered user.</div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="presentation">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div id="modalContent"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
